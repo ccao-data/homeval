@@ -93,7 +93,20 @@ if (!file.exists(cache_file)) {
 
   assessment_card <- dbGetQuery(
     conn,
-    "SELECT * FROM pinval.assessment_card"
+    "
+    SELECT
+        meta_pin,
+        char_class,
+        assessment_year,
+        meta_triad_name,
+        meta_card_num,
+        is_report_eligible,
+        reason_report_ineligible,
+        meta_township_name,
+        loc_latitude,
+        loc_longitude
+    FROM pinval.assessment_card
+    "
   )
 
   write_parquet(assessment_card, cache_file)
