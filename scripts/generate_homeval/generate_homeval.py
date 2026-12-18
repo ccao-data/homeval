@@ -26,23 +26,21 @@ Generate every PIN in towns 10 and 11:
 from __future__ import annotations
 
 import argparse
-import os
-import subprocess as sp
 import gc
+import os
 import re
 import shutil
+import subprocess as sp
 import time
 from pathlib import Path
 
 import ccao
-
+import constants
 import numpy as np
-import pandas as pd
 import orjson
+import pandas as pd
 from pyathena import connect
 from pyathena.pandas.cursor import PandasCursor
-
-import constants
 
 
 # Argparse interface
@@ -386,10 +384,8 @@ def convert_to_builtin_types(obj) -> object:
         else:
             # keep multi-element arrays as lists
             return [convert_to_builtin_types(v) for v in obj.tolist()]
-    elif obj is pd.NA:  # pandas NA scalar
-        return ""
-    # Wrap NaN in quotes, otherwise the .nan breaks html map rendering
-    elif isinstance(obj, (float, np.floating)) and np.isnan(obj):
+    elif obj is pd.NA or isinstance(obj, (float, np.floating)) and np.isnan(obj):
+        # Empty strings prevent missing values from breaking HTML map rendering.
         return ""
     elif isinstance(obj, np.generic):
         return obj.item()
@@ -658,7 +654,7 @@ def compute_shap_weights(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def run_athena_query(cursor, sql: str, params: dict = None) -> pd.DataFrame:
+def run_athena_query(cursor, sql: str, params: dict | None = None) -> pd.DataFrame:
     cursor.execute(sql, parameters=params)
     return cursor.as_pandas()
 
@@ -890,7 +886,9 @@ def main() -> None:
                     target_dir = content_root / nbhd_dir.name
                     print(f"Moving {nbhd_dir} to {target_dir} and building reports")
                     shutil.move(str(nbhd_dir), str(target_dir))
-                    proc = sp.run(["hugo", "--minify"], cwd=hugo_root, text=True)
+                    proc = sp.run(
+                        ["hugo", "--minify"], cwd=hugo_root, text=True, check=False
+                    )
                     if proc.returncode != 0:
                         raise RuntimeError("Hugo build failed.")
                     print(f"Deleting {target_dir}")
@@ -900,7 +898,7 @@ def main() -> None:
             temp_reports_dir.rmdir()
         else:
             print("Building Hugo reports …")
-            proc = sp.run(["hugo", "--minify"], cwd=hugo_root, text=True)
+            proc = sp.run(["hugo", "--minify"], cwd=hugo_root, text=True, check=False)
             if proc.returncode != 0:
                 raise RuntimeError("Hugo build failed.")
 
