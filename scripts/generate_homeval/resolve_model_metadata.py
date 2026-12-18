@@ -12,10 +12,9 @@ import argparse
 import json
 import os
 
+import constants
 from pyathena import connect
 from pyathena.cursor import DictCursor
-
-import constants
 
 
 def parse_args() -> argparse.Namespace:
